@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ripple: touchless gestures from sound</title>
+  <meta name="description" content="Wave at your laptop to scroll, pause, skip or turn a page. No camera, no extra hardware, works in the dark.">
+  <link rel="stylesheet" href="/src/ui/style.css">
+  <style>
+    nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
+    nav .brand { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
+    nav .links { display: flex; gap: 18px; font-size: 15px; }
+    nav .links a { color: var(--muted); text-decoration: none; } nav .links a:hover { color: var(--text); }
+    .hero { padding: 36px 0 20px; }
+    .hero h1 { font-size: clamp(34px, 6vw, 60px); letter-spacing: -0.03em; max-width: 15ch; }
+    .hero p.lede { font-size: clamp(17px, 2.2vw, 20px); color: #b9c7ce; max-width: 56ch; }
+    .stage { position: relative; margin-top: 22px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #070b0e; }
+    #game { width: 100%; aspect-ratio: 16 / 8; min-height: 280px; display: block; }
+    .hud { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; pointer-events: none; font: 600 15px var(--mono); }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--panel); }
+    #band { width: 100%; height: 64px; display: block; background: #070b0e; }
+    section.block { padding: 56px 0 0; }
+    section.block h2 { font-size: clamp(24px, 3.4vw, 32px); }
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 18px; }
+    .cols .panel h3 { font-size: 17px; }
+    .cols .panel p { color: var(--muted); margin: 0; font-size: 15px; }
+    .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 18px; }
+    .steps .panel::before { counter-increment: s; content: counter(s); font: 700 13px var(--mono); color: var(--toward); display: block; margin-bottom: 8px; }
+    pre { background: #070b0e; border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; font: 14px/1.6 var(--mono); margin: 0; }
+    pre .c { color: var(--muted); } pre .s { color: var(--ok); } pre .k { color: var(--away); }
+    footer { padding: 56px 0 40px; color: var(--muted); font-size: 14px; }
+    kbd { font: 12px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--panel-2); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="./">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="2.5" fill="#ff8a5b"/><circle cx="13" cy="13" r="7" stroke="#ff8a5b" stroke-opacity=".7" stroke-width="1.5"/><circle cx="13" cy="13" r="11.5" stroke="#ff8a5b" stroke-opacity=".3" stroke-width="1.5"/></svg>
+      Ripple
+    </a>
+    <div class="links"><a href="#how">How it works</a><a href="#developers">Developers</a><a href="./lab.html">Lab</a></div>
+  </nav>
+
+  <header class="hero">
+    <h1>Wave at your laptop. It hears you.</h1>
+    <p class="lede">Scroll, pause, skip or turn a page without touching anything. No camera and no extra hardware. Your laptop plays a tone you can't hear and listens for how your hand disturbs it.</p>
+
+    <div class="stage">
+      <canvas id="game" aria-label="Skim, a game played by waving at your laptop"></canvas>
+      <div class="hud"><span id="score">&nbsp;</span><span id="lives">&nbsp;</span></div>
+      <canvas id="band" hidden aria-label="Live view of the sound band"></canvas>
+      <div class="controls">
+        <button class="primary" id="playWave">Play by waving</button>
+        <button id="playKeys">Play with the keyboard</button>
+        <span class="muted small" id="status">Waving needs the microphone and your laptop's own speakers. Keyboard: <kbd>Space</kbd> skip, <kbd>↓</kbd> drop.</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="block" id="who">
+    <h2>For when your hands are busy</h2>
+    <div class="cols">
+      <div class="panel"><h3>Cooking</h3><p>Flour on your fingers, recipe on the screen. Wave to move to the next step.</p></div>
+      <div class="panel"><h3>Playing music</h3><p>Turn the page of your sheet music with a nod of the hand, mid-phrase.</p></div>
+      <div class="panel"><h3>Presenting</h3><p>Change slides without a clicker, from a step back.</p></div>
+      <div class="panel"><h3>Accessibility</h3><p>Large, forgiving gestures for anyone who finds a trackpad hard to use.</p></div>
+    </div>
+  </section>
+
+  <section class="block" id="how">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="panel"><h3>A steady tone</h3><p class="muted">The speaker plays a quiet tone between 18 and 21 kHz, above what most adults hear.</p></div>
+      <div class="panel"><h3>Your hand bends it</h3><p class="muted">A hand moving toward the laptop reflects the tone back slightly higher in pitch; moving away, slightly lower. At one metre a second, a 20 kHz tone shifts by about 117 Hz.</p></div>
+      <div class="panel"><h3>The microphone notices</h3><p class="muted">Software watches a sliver of spectrum around the tone, about 47 times a second, and reads the shift as movement.</p></div>
+    </div>
+    <p class="muted" style="margin-top:18px;max-width:70ch">It sees coarse movement only: toward, away, a tap, a sideways swipe on laptops with two speakers. A camera sees far more. Ripple's point is that it needs no camera, works in the dark, and costs almost no processing.</p>
+  </section>
+
+  <section class="block" id="privacy">
+    <h2>What it does with your microphone</h2>
+    <div class="cols">
+      <div class="panel"><h3>Audio stays on your machine</h3><p>Sound is analysed in memory and thrown away. Nothing is recorded, stored or uploaded.</p></div>
+      <div class="panel"><h3>It only looks at the tone</h3><p>Just 300 Hz either side of the tone is examined, far above speech. The code is open so anyone can check.</p></div>
+      <div class="panel"><h3>You switch it on</h3><p>The tone plays only where you turn it on, with a visible indicator, at a capped volume.</p></div>
+      <div class="panel"><h3>Mind young ears and pets</h3><p>Children, teenagers and animals can hear 18 kHz. Calibration picks the highest tone your laptop can manage.</p></div>
+    </div>
+  </section>
+
+  <section class="block" id="developers">
+    <h2>Add gestures to any site in one line</h2>
+    <pre><span class="k">import</span> { ripple } <span class="k">from</span> <span class="s">'ripple-gestures'</span>;
+
+ripple.on(<span class="s">'push'</span>, () => video.pause());          <span class="c">// that's it</span>
+
+ripple.on(<span class="s">'swipe-right'</span>, () => slides.next());
+ripple.on(<span class="s">'motion'</span>, (m) => window.scrollBy(0, m.velocity * 40));  <span class="c">// faster hand, faster scroll</span>
+ripple.on(<span class="s">'leave'</span>, () => video.pause());         <span class="c">// user walked away</span></pre>
+    <p class="muted" style="margin-top:14px">Open the <a href="./lab.html">Lab</a> to watch the band react, calibrate a laptop, record training data, or try it with a simulated hand if you have no microphone handy.</p>
+  </section>
+
+  <footer>
+    Ripple is a working name. The technique was published by Microsoft Research in 2012 as SoundWave. It won't work through headphones or Bluetooth speakers, and some laptops can't produce or hear the tone at all: calibration will tell you.
+  </footer>
+</div>
+<script type="module" src="/src/site/main.ts"></script>
+</body>
+</html>

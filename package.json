@@ -1,0 +1,41 @@
+{
+  "name": "ripple-gestures",
+  "version": "0.1.0",
+  "description": "Touchless gestures for any laptop, using only sound. No camera, no hardware.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/lib/ripple.umd.cjs",
+  "module": "./dist/lib/ripple.js",
+  "types": "./dist/lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/lib/types/index.d.ts",
+      "import": "./dist/lib/ripple.js",
+      "require": "./dist/lib/ripple.umd.cjs"
+    }
+  },
+  "files": [
+    "dist/lib"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run build:lib && npm run build:site && npm run build:ext",
+    "build:site": "vite build",
+    "build:lib": "vite build -c vite.lib.config.ts && tsc -p tsconfig.lib.json",
+    "build:ext": "node scripts/build-ext.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "synth": "tsx scripts/gen-synth.ts",
+    "hwtest": "tsx scripts/hw-test.ts",
+    "e2e:ext": "node scripts/e2e-extension.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.287",
+    "@types/node": "^26.6.6",
+    "onnxruntime-web": "^1.20.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^2.1.8"
+  }
+}

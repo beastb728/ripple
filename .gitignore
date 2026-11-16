@@ -1,0 +1,7 @@
+node_modules
+dist
+training/.venv
+training/data/*.json
+__pycache__
+*.pt
+.claude

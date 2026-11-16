@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Ripple: touchless gestures",
+  "version": "0.1.0",
+  "description": "Wave at your laptop to scroll, pause, skip or turn a page. Uses only sound: no camera, no extra hardware.",
+  "minimum_chrome_version": "116",
+  "permissions": ["offscreen", "storage"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": {
+    "default_title": "Ripple",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+  },
+  "options_page": "settings.html",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_idle" }
+  ]
+}

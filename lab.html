@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ripple Lab</title>
+  <link rel="stylesheet" href="/src/ui/style.css">
+  <style>
+    header.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 0 6px; flex-wrap: wrap; }
+    #pad { position: relative; height: 230px; border-radius: 8px; background:
+      radial-gradient(ellipse 60% 70% at 50% 100%, #1d2c36 0, transparent 70%), #0b1217; border: 1px solid var(--line); cursor: crosshair; overflow: hidden; touch-action: none; }
+    #pad .laptop { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: 120px; height: 10px; border-radius: 3px; background: #3a5361; }
+    #pad .hand { position: absolute; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: var(--toward); box-shadow: 0 0 0 6px rgba(255,138,91,.18); pointer-events: none; }
+    #pad .hint { position: absolute; top: 8px; left: 10px; }
+    .field { display: grid; grid-template-columns: 150px minmax(0,1fr) 54px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+    .stack > * + * { margin-top: 14px; }
+    #profile { width: 100%; height: 90px; display: block; background: #070b0e; border-radius: 8px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 style="margin:0">Ripple Lab</h1>
+      <div class="muted small">The test bench: see the band, tune it, calibrate, record data. <a href="./index.html">Back to the site</a></div>
+    </div>
+    <div class="row">
+      <button class="primary" id="startMic">Start with microphone</button>
+      <button id="startSim">Start simulated (no mic)</button>
+      <button id="stop" hidden>Stop</button>
+    </div>
+  </header>
+  <div class="chips" id="chips" aria-live="polite"><span class="chip">not running</span></div>
+  <p class="note" id="error" hidden></p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="gestures">Gestures</button>
+    <button role="tab" aria-selected="false" data-tab="calibrate">Calibrate</button>
+    <button role="tab" aria-selected="false" data-tab="measure">Measure</button>
+    <button role="tab" aria-selected="false" data-tab="train">Record &amp; model</button>
+    <button role="tab" aria-selected="false" data-tab="custom">Custom gestures</button>
+    <button role="tab" aria-selected="false" data-tab="stretch">Distance · data · breathing</button>
+  </div>
+
+  <section data-panel="gestures" class="stack">
+    <div class="grid-2">
+      <div class="panel">
+        <canvas class="vis" id="vis" aria-label="Live view of the sound band"></canvas>
+        <p class="muted small" style="margin:10px 0 0">The white line is the tone. Orange on the right means something is moving toward the laptop; blue on the left means moving away.</p>
+      </div>
+      <div class="panel">
+        <div class="muted small">Last gesture</div>
+        <div class="big" id="last">–</div>
+        <div class="muted small mono" id="lastMeta">&nbsp;</div>
+        <ul class="log" id="log" aria-label="Gesture log"></ul>
+      </div>
+    </div>
+
+    <div class="panel" id="simPanel" hidden>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <strong>Simulated hand</strong>
+        <div class="row">
+          <button data-sim="push">Push</button><button data-sim="pull">Pull</button><button data-sim="tap">Tap</button>
+          <button data-sim="double">Double tap</button><button data-sim="left">Swipe left</button><button data-sim="right">Swipe right</button>
+          <button data-sim="clap">Clap</button><button data-sim="jam" id="jam">Jam the tone</button>
+        </div>
+      </div>
+      <div id="pad"><span class="hint muted small">Move the pointer here: up is away from the screen, down is close.</span><div class="laptop"></div><div class="hand" id="hand"></div></div>
+      <p class="muted small" style="margin:10px 0 0">This is a physics model of a speaker, a microphone and a reflecting hand. It proves the software, not your hardware.</p>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="margin-bottom:12px">
+        <label class="row">Mode
+          <select id="mode"><option value="default">Default</option><option value="cooking">Cooking</option><option value="sheet-music">Sheet music</option><option value="presentation">Presentation</option><option value="accessibility">Accessibility</option></select>
+        </label>
+        <label class="row"><input type="checkbox" id="stereo"> Stereo (left/right swipes)</label>
+        <button id="relearn">Relearn resting spectrum</button>
+      </div>
+      <div class="field"><span>Shift threshold</span><input type="range" id="t_shiftThreshold" min="0.02" max="0.3" step="0.01"><span class="mono" data-out="shiftThreshold"></span></div>
+      <div class="field"><span>Minimum energy</span><input type="range" id="t_minEnergy" min="0.05" max="1.5" step="0.05"><span class="mono" data-out="minEnergy"></span></div>
+      <div class="field"><span>Minimum width (bins)</span><input type="range" id="t_minWidthBins" min="1" max="8" step="1"><span class="mono" data-out="minWidthBins"></span></div>
+      <div class="field"><span>Tap max (ms)</span><input type="range" id="t_tapMaxMs" min="300" max="1500" step="50"><span class="mono" data-out="tapMaxMs"></span></div>
+    </div>
+  </section>
+
+  <section data-panel="calibrate" hidden class="stack">
+    <div class="panel">
+      <h2>Find the best tone for this laptop</h2>
+      <p class="muted">Plays seven tones from 21 kHz down to 18 kHz, measures how cleanly the microphone hears each, then picks the highest one that works and the quietest volume. Takes about six seconds. Keep still. Set system volume to around 50–70% first.</p>
+      <div class="row"><button class="primary" id="calibrate">Run calibration</button><span class="muted small" id="calNote"></span></div>
+      <progress id="calProgress" value="0" max="1" hidden style="margin-top:12px"></progress>
+      <div id="calResult" style="margin-top:14px"></div>
+    </div>
+    <div class="panel">
+      <h3>Add this laptop to the compatibility list</h3>
+      <p class="muted small">Nothing is sent anywhere. Type the model, copy the entry, and add it to <span class="mono">compat/laptops.json</span> in a pull request.</p>
+      <div class="row"><input type="text" id="model" placeholder="e.g. ThinkPad X1 Carbon Gen 9" style="flex:1"><button id="copyCompat" disabled>Copy entry</button></div>
+    </div>
+  </section>
+
+  <section data-panel="measure" hidden class="stack">
+    <div class="panel">
+      <h2>False triggers per hour</h2>
+      <p class="muted">Start this, then use the laptop normally without gesturing: type, eat, let people walk past. Every gesture that fires is a false trigger. This is the number that decides whether people keep it on.</p>
+      <div class="row"><button id="idleToggle">Start idle test</button><span class="chip mono" id="idleOut">–</span></div>
+    </div>
+    <div class="panel">
+      <h2>Detection rate and delay</h2>
+      <p class="muted">You are prompted for a gesture every few seconds. The table shows how often the right one was recognised and how long after the movement ended.</p>
+      <div class="row"><button id="trialToggle">Start 20 prompts</button><span class="big" id="prompt" style="font-size:30px;min-height:38px"></span></div>
+      <div class="table-scroll" style="margin-top:12px"><table id="trialTable"><thead><tr><th>Gesture</th><th class="num">Prompted</th><th class="num">Detected</th><th class="num">Rate</th><th class="num">Median delay</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section data-panel="train" hidden class="stack">
+    <div class="panel">
+      <h2>Record training data</h2>
+      <p class="muted">Pick a label and arm the recorder. Every movement the segmenter cuts out is saved as a 2 × 32 × 50 patch with that label. For <span class="mono">none</span>, do everything that should <em>not</em> trigger: type, reach for a cup, walk about.</p>
+      <div class="row">
+        <select id="recLabel"></select>
+        <button id="recArm">Arm recorder</button>
+        <button id="recDownload" disabled>Download dataset</button>
+        <button id="recClear">Clear</button>
+      </div>
+      <div class="chips" id="recCounts" style="margin-top:12px"></div>
+      <p class="muted small" style="margin:12px 0 0">Train with <span class="mono">python training/train.py --data your-files.json</span>. Raw audio is never saved; only these small band pictures.</p>
+    </div>
+    <div class="panel">
+      <h2>Use a trained network</h2>
+      <p class="muted">Load an <span class="mono">.onnx</span> file produced by the training script. Once loaded it names gestures instead of the rules.</p>
+      <div class="row">
+        <button id="loadBundled">Load bundled model</button>
+        <label class="btn">Choose .onnx file<input type="file" id="modelFile" accept=".onnx" hidden></label>
+        <button id="dropModel" disabled>Back to rules</button>
+        <span class="chip" id="modelState">rules</span>
+      </div>
+      <p class="note" style="margin:12px 0 0">The bundled model was trained on <strong>simulated</strong> gestures only. It shows the pipeline works end to end; it has never seen a real laptop and should not be trusted on one until retrained with recorded data.</p>
+    </div>
+  </section>
+
+  <section data-panel="custom" hidden class="stack">
+    <div class="panel">
+      <h2>Teach it a gesture</h2>
+      <p class="muted">Name a movement and repeat it ten times. From then on it is recognised by matching against those ten examples. No retraining.</p>
+      <div class="row"><input type="text" id="customName" placeholder="e.g. circle" maxlength="24"><button id="customRecord">Record 10 examples</button><span class="chip mono" id="customProgress" hidden></span></div>
+      <div class="table-scroll" style="margin-top:12px"><table id="customTable"><thead><tr><th>Name</th><th class="num">Examples</th><th class="num">Match threshold</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section data-panel="stretch" hidden class="stack">
+    <p class="note">These three are stretch features. They pass against the simulator; none has been verified on real hardware yet. Each one pauses gesture recognition while it runs.</p>
+    <div class="panel">
+      <h2>Distance sensing</h2>
+      <p class="muted">Swaps the steady tone for short 18–22 kHz sweeps and times the echo. Start with nothing in front of the screen for one second, then hover a hand.</p>
+      <div class="row"><button id="rangeToggle">Start</button><span class="big mono" id="rangeOut" style="font-size:34px;min-height:42px">–</span></div>
+      <canvas id="profile" style="margin-top:10px"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Data over sound</h2>
+      <p class="muted">Send a short link to another laptop that has this page open and listening. About 100 bits a second.</p>
+      <div class="row"><input type="text" id="dataText" value="https://example.com/hello" style="flex:1" maxlength="200"><button id="dataSend">Send</button><button id="dataListen">Listen</button></div>
+      <ul class="log" id="dataLog" style="margin-top:10px"></ul>
+    </div>
+    <div class="panel">
+      <h2>Breathing rate <span class="chip warn">experimental</span></h2>
+      <p class="muted">Sit still about half a metre away for 30 seconds. This runs alongside gestures. Unproven in a browser: treat the number as a curiosity.</p>
+      <div class="row"><button id="breathToggle">Start</button><span class="big mono" id="breathOut" style="font-size:34px;min-height:42px">–</span></div>
+    </div>
+  </section>
+  <p class="muted small" style="margin:28px 0 40px">All processing happens on this machine. Audio is analysed in memory and discarded; nothing is uploaded.</p>
+</div>
+<script type="module" src="/src/lab/main.ts"></script>
+</body>
+</html>

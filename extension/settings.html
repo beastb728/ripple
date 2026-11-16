@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ripple settings</title>
+<style>
+  .wrap { max-width: 760px; padding-top: 28px; padding-bottom: 48px; }
+  .panel { margin-top: 16px; }
+  .step { font: 700 13px var(--mono); color: var(--toward); margin-bottom: 6px; }
+  canvas.vis { height: 150px; margin-top: 12px; }
+</style></head>
+<body><div class="wrap">
+  <h1>Ripple</h1>
+  <p class="muted">Wave at your laptop to scroll, pause, skip or turn a page. Three steps and you're set.</p>
+
+  <div class="panel">
+    <div class="step">1 · MICROPHONE</div>
+    <p>Ripple plays a tone you can't hear and listens for how your hand disturbs it. Audio is analysed on this machine and discarded straight away. Nothing is recorded or uploaded.</p>
+    <div class="row"><button class="primary" id="grant">Allow the microphone</button><span class="chip" id="micState">not allowed yet</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="step">2 · CALIBRATE</div>
+    <p>Finds the highest tone this laptop can play and hear, and the quietest volume that works. About six seconds; keep still. Use the laptop's own speakers at 50–70% volume.</p>
+    <div class="row"><button id="calibrate">Calibrate this laptop</button><span class="muted small" id="calNote"></span></div>
+    <progress id="calProgress" value="0" max="1" hidden style="margin-top:12px"></progress>
+    <p id="calResult" style="margin:12px 0 0"></p>
+  </div>
+
+  <div class="panel">
+    <div class="step">3 · TRY IT</div>
+    <p>Click the Ripple icon in the toolbar on any page and choose <b>Turn on for this tab</b>. Or test here first:</p>
+    <div class="row"><button id="try">Start a test</button><span class="big" id="last" style="font-size:28px;min-height:36px"></span></div>
+    <canvas class="vis" id="vis" hidden></canvas>
+  </div>
+
+  <div class="panel">
+    <h2>Options</h2>
+    <label class="row"><input type="checkbox" id="stereo"> Left and right swipes (needs two speakers and a calibrated stereo pair)</label>
+    <label class="row" style="margin-top:10px"><input type="checkbox" id="telemetry"> Share anonymous counts (gestures per day, laptop model, whether calibration passed). Never audio.</label>
+    <div class="row" style="margin-top:10px"><input type="text" id="laptop" placeholder="Laptop model (optional)" style="flex:1"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Custom gestures</h2>
+    <p class="muted">Name a movement, repeat it ten times, and bind it to an action.</p>
+    <div class="row"><input type="text" id="customName" placeholder="e.g. circle" maxlength="24"><select id="customAction"></select><button id="customRecord">Record 10 examples</button><span class="chip mono" id="customProgress" hidden></span></div>
+    <div class="table-scroll" style="margin-top:12px"><table id="customTable"><thead><tr><th>Name</th><th>Action</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="panel">
+    <h2>What gestures do</h2>
+    <p class="muted">Chosen automatically from the page. A mode picked in the popup overrides it.</p>
+    <div class="table-scroll"><table id="profiles"></table></div>
+    <p class="muted small" style="margin:12px 0 0">Known limits: Chrome's built-in PDF viewer cannot be scrolled by extensions (PDF.js-based viewers work). Slide controls send arrow keys, which some sites ignore.</p>
+  </div>
+</div>
+<script type="module" src="./settings.ts"></script>
+</body></html>

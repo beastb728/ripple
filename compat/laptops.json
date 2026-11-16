@@ -1,0 +1,4 @@
+{
+  "note": "Public record of which laptops can produce and hear the tone. Add an entry from the Lab's Calibrate tab (Copy entry) in a pull request. This list starts empty on purpose: no laptop has been verified yet.",
+  "laptops": []
+}
