@@ -1,5 +1,7 @@
 # Ripple
 
+> **Work in progress.** Everything runs in simulation, but gestures from a real hand don't work yet. See the status table below.
+
 Touchless gestures for any laptop, using only sound. Wave at your laptop to scroll, pause, skip or turn a page. No camera, no extra hardware, works in the dark.
 
 The speaker plays a steady tone at 18–21 kHz. A hand moving toward the laptop reflects it back slightly higher in pitch, a hand moving away slightly lower (about 117 Hz at 1 m/s for a 20 kHz tone). The microphone hears the shift and software reads it as movement.
